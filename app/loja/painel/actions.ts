@@ -94,6 +94,116 @@ export async function updateShopOwnerPriceAction(
   return { ok: true, message: 'Preço atualizado.' }
 }
 
+export async function updateShopOwnerNameAction(
+  id: string,
+  name: string,
+): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+  const gate = await requireShopOwner()
+  if (!gate.ok) return gate
+  if (!id) return { ok: false, message: 'Produto não encontrado.' }
+
+  const nextName = name.trim()
+  if (!nextName || nextName.length > 120) {
+    return { ok: false, message: 'Escreva o nome do produto, com até 120 caracteres.' }
+  }
+
+  const admin = getSupabaseAdmin()
+  const { data, error } = await admin
+    .from('shop_products')
+    .update({ name: nextName, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .select('slug')
+    .maybeSingle()
+
+  if (error) return { ok: false, message: error.message }
+  if (!data) return { ok: false, message: 'Produto não encontrado.' }
+
+  revalidatePath('/loja')
+  revalidatePath(`/loja/${data.slug}`)
+  return { ok: true, message: 'Nome atualizado.' }
+}
+
+function slugifyProductName(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80)
+}
+
+export async function createShopOwnerProductAction(input: {
+  name: string
+  priceCents: number
+  category: string
+}): Promise<{ ok: true; id: string; message: string } | { ok: false; message: string }> {
+  const gate = await requireShopOwner()
+  if (!gate.ok) return gate
+
+  const name = input.name.trim()
+  if (!name || name.length > 120) {
+    return { ok: false, message: 'Escreva o nome do produto, com até 120 caracteres.' }
+  }
+  if (!Number.isFinite(input.priceCents) || input.priceCents < 0 || input.priceCents > 10_000_000) {
+    return { ok: false, message: 'Preço inválido. Use um valor em reais, como 45,00.' }
+  }
+
+  const category = input.category.trim()
+  if (!category) return { ok: false, message: 'Escolha uma categoria que já existe.' }
+
+  const admin = getSupabaseAdmin()
+  const { data: existingCategories, error: categoryError } = await admin.from('shop_products').select('category')
+  if (categoryError) return { ok: false, message: categoryError.message }
+
+  const allowed = new Set((existingCategories ?? []).map((row) => row.category))
+  if (!allowed.has(category)) {
+    return { ok: false, message: 'Essa categoria ainda não existe. Peça ao administrador para criá-la.' }
+  }
+
+  const base = slugifyProductName(name)
+  if (!base) return { ok: false, message: 'Não foi possível gerar o endereço do produto a partir do nome.' }
+
+  let slug = base
+  for (let n = 2; n <= 40; n += 1) {
+    const { data: taken } = await admin.from('shop_products').select('id').eq('slug', slug).maybeSingle()
+    if (!taken) break
+    slug = `${base}-${n}`
+  }
+
+  const { data: last } = await admin
+    .from('shop_products')
+    .select('sort_order')
+    .order('sort_order', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  const { data, error } = await admin
+    .from('shop_products')
+    .insert({
+      slug,
+      name,
+      description: '',
+      price_cents: Math.round(input.priceCents),
+      category,
+      image_url: null,
+      is_active: true,
+      sort_order: (last?.sort_order ?? 0) + 1,
+    })
+    .select('id, slug')
+    .single()
+
+  if (error || !data) {
+    if (error?.code === '23505') return { ok: false, message: 'Já existe um produto com esse nome. Tente outro.' }
+    return { ok: false, message: error?.message ?? 'Não foi possível incluir o produto.' }
+  }
+
+  revalidatePath('/loja')
+  revalidatePath(`/loja/${data.slug}`)
+  return { ok: true, id: data.id, message: 'Produto incluído.' }
+}
+
 async function ensureShopBucket(admin: ReturnType<typeof getSupabaseAdmin>): Promise<string | null> {
   const { data } = await admin.storage.getBucket(SHOP_BUCKET)
   if (data) return null

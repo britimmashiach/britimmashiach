@@ -7,7 +7,7 @@ import { listShopOwnerProductsAction } from '@/app/loja/painel/actions'
 
 export const metadata: Metadata = {
   title: 'Minha loja',
-  description: 'Fotos e preços da Acqua Rios.',
+  description: 'Produtos da Acqua Rios: nome, foto e preço nas categorias já existentes.',
   robots: { index: false, follow: false },
 }
 
@@ -38,9 +38,9 @@ export default async function LojaPainelPage() {
     <div className="container mx-auto max-w-3xl px-4 py-10 space-y-6">
       <header className="space-y-2">
         <p className="text-sm font-inter uppercase tracking-wide text-cyan-700 dark:text-cyan-400">Acqua Rios</p>
-        <h1 className="font-cinzel text-3xl text-petroleum-800 dark:text-parchment-100">Fotos e preços</h1>
+        <h1 className="font-cinzel text-3xl text-petroleum-800 dark:text-parchment-100">Produtos</h1>
         <p className="text-sm font-inter text-warmgray-600 dark:text-warmgray-400">
-          Aqui você troca a foto e o valor de cada produto. Este acesso não abre o restante do site.
+          Inclua um produto numa categoria que já existe, e troque o nome, a foto e o preço. Categoria nova fica com o administrador.
         </p>
         <Link href="/loja" className="inline-block text-sm font-inter text-cyan-700 dark:text-cyan-400 hover:underline">
           Ver a vitrine
