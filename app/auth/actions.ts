@@ -31,15 +31,37 @@ export async function signInWithPasswordAction(
     return { error: missingEnvMsg }
   }
 
-  const email = String(formData.get('email') ?? '')
+  const email = String(formData.get('email') ?? '').trim().toLowerCase()
   const password = String(formData.get('password') ?? '')
   const next = safeNextPath(String(formData.get('next') ?? ''), '/')
 
-  const supabase = await createServerSupabaseClient()
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) return { error: error.message }
+  if (!email || !password) {
+    return { error: 'Informe email e senha.' }
+  }
 
-  redirect(next)
+  const supabase = await createServerSupabaseClient()
+  const { data: signed, error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) {
+    if (error.message === 'Invalid login credentials') {
+      return { error: 'Email ou senha incorretos. Confira se não há espaço no email e tente de novo.' }
+    }
+    return { error: error.message }
+  }
+
+  let destination = next
+  if (destination === '/' && signed.user) {
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('is_shop_owner, role')
+      .eq('id', signed.user.id)
+      .maybeSingle()
+    const missingFlag = profileError?.message?.toLowerCase().includes('is_shop_owner')
+    if (!missingFlag && profile?.is_shop_owner && profile.role !== 'admin') {
+      destination = '/loja/painel'
+    }
+  }
+
+  redirect(destination)
 }
 
 export async function signUpAction(formData: FormData): Promise<SignUpResult> {
@@ -47,10 +69,14 @@ export async function signUpAction(formData: FormData): Promise<SignUpResult> {
     return { ok: false, message: missingEnvMsg }
   }
 
-  const email = String(formData.get('email') ?? '')
+  const email = String(formData.get('email') ?? '').trim().toLowerCase()
   const password = String(formData.get('password') ?? '')
-  const fullName = String(formData.get('name') ?? '')
+  const fullName = String(formData.get('name') ?? '').trim()
   const next = safeNextPath(String(formData.get('next') ?? ''), '/profile')
+
+  if (!email || !password) {
+    return { ok: false, message: 'Informe email e senha.' }
+  }
 
   const supabase = await createServerSupabaseClient()
   const origin = getPublicSiteOrigin()
@@ -79,7 +105,7 @@ export async function resetPasswordRequestAction(formData: FormData): Promise<Si
     return { ok: false, message: missingEnvMsg }
   }
 
-  const email = String(formData.get('email') ?? '').trim()
+  const email = String(formData.get('email') ?? '').trim().toLowerCase()
   if (!email) {
     return { ok: false, message: 'Informe o email da conta.' }
   }

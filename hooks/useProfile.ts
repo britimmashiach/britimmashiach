@@ -86,6 +86,7 @@ export function useProfile() {
   const isAdmin = profile?.role === 'admin'
   const isLeader = profileHasLeaderAccess(profile)
   const isMestre = profileHasMestreAccess(profile)
+  const isShopOwner = Boolean(profile?.is_shop_owner) && profile?.role !== 'admin'
 
-  return { user, profile, loading, sessionDisplay, isPremium, isAdmin, isLeader, isMestre }
+  return { user, profile, loading, sessionDisplay, isPremium, isAdmin, isLeader, isMestre, isShopOwner }
 }

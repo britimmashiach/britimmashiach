@@ -1,0 +1,159 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { createServerSupabaseClient, hasSupabaseServerEnv } from '@/lib/supabase-server'
+import { getSupabaseAdmin, hasServiceRoleEnv } from '@/lib/supabase-admin'
+
+type Gate = { ok: true } | { ok: false; message: string }
+
+export type ShopOwnerProduct = {
+  id: string
+  slug: string
+  name: string
+  price_cents: number
+  image_url: string | null
+  is_active: boolean
+  category: string
+}
+
+const SHOP_BUCKET = 'loja'
+const SHOP_IMAGE_MAX_BYTES = 4 * 1024 * 1024
+const SHOP_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif']
+
+async function requireShopOwner(): Promise<Gate> {
+  if (!hasSupabaseServerEnv()) {
+    return { ok: false, message: 'Supabase não configurado no servidor.' }
+  }
+  if (!hasServiceRoleEnv()) {
+    return { ok: false, message: 'A chave de serviço da loja não está configurada no servidor.' }
+  }
+
+  const supabase = await createServerSupabaseClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, message: 'Entre novamente para continuar.' }
+
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('role, is_shop_owner')
+    .eq('id', user.id)
+    .single()
+
+  if (error) {
+    if (error.message.toLowerCase().includes('is_shop_owner')) {
+      return { ok: false, message: 'O acesso da loja ainda não foi ativado no banco.' }
+    }
+    return { ok: false, message: error.message }
+  }
+
+  if (profile?.role === 'admin' || profile?.is_shop_owner) return { ok: true }
+  return { ok: false, message: 'Este acesso é só da proprietária da Acqua Rios.' }
+}
+
+export async function listShopOwnerProductsAction(): Promise<
+  { ok: true; products: ShopOwnerProduct[] } | { ok: false; message: string }
+> {
+  const gate = await requireShopOwner()
+  if (!gate.ok) return gate
+
+  const admin = getSupabaseAdmin()
+  const { data, error } = await admin
+    .from('shop_products')
+    .select('id, slug, name, price_cents, image_url, is_active, category')
+    .order('sort_order', { ascending: true })
+
+  if (error) return { ok: false, message: error.message }
+  return { ok: true, products: data ?? [] }
+}
+
+export async function updateShopOwnerPriceAction(
+  id: string,
+  priceCents: number,
+): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+  const gate = await requireShopOwner()
+  if (!gate.ok) return gate
+  if (!id) return { ok: false, message: 'Produto não encontrado.' }
+  if (!Number.isFinite(priceCents) || priceCents < 0 || priceCents > 10_000_000) {
+    return { ok: false, message: 'Preço inválido. Use um valor em reais, como 45,00.' }
+  }
+
+  const admin = getSupabaseAdmin()
+  const { data, error } = await admin
+    .from('shop_products')
+    .update({ price_cents: Math.round(priceCents), updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .select('slug')
+    .maybeSingle()
+
+  if (error) return { ok: false, message: error.message }
+  if (!data) return { ok: false, message: 'Produto não encontrado.' }
+
+  revalidatePath('/loja')
+  revalidatePath(`/loja/${data.slug}`)
+  return { ok: true, message: 'Preço atualizado.' }
+}
+
+async function ensureShopBucket(admin: ReturnType<typeof getSupabaseAdmin>): Promise<string | null> {
+  const { data } = await admin.storage.getBucket(SHOP_BUCKET)
+  if (data) return null
+  const { error } = await admin.storage.createBucket(SHOP_BUCKET, {
+    public: true,
+    fileSizeLimit: SHOP_IMAGE_MAX_BYTES,
+    allowedMimeTypes: SHOP_IMAGE_TYPES,
+  })
+  if (error && !/already exists/i.test(error.message)) return error.message
+  return null
+}
+
+export async function uploadShopOwnerImageAction(
+  productId: string,
+  formData: FormData,
+): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const gate = await requireShopOwner()
+  if (!gate.ok) return gate
+  if (!productId) return { ok: false, message: 'Produto não encontrado.' }
+
+  const file = formData.get('file')
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, message: 'Nenhuma imagem recebida.' }
+  }
+  if (!SHOP_IMAGE_TYPES.includes(file.type)) {
+    return { ok: false, message: 'Formato inválido. Use JPG, PNG, WebP, AVIF ou GIF.' }
+  }
+  if (file.size > SHOP_IMAGE_MAX_BYTES) {
+    return { ok: false, message: 'Imagem muito grande. O limite é 4 MB.' }
+  }
+
+  const admin = getSupabaseAdmin()
+  const { data: product, error: productError } = await admin
+    .from('shop_products')
+    .select('slug')
+    .eq('id', productId)
+    .maybeSingle()
+  if (productError) return { ok: false, message: productError.message }
+  if (!product) return { ok: false, message: 'Produto não encontrado.' }
+
+  const bucketErr = await ensureShopBucket(admin)
+  if (bucketErr) return { ok: false, message: `Storage: ${bucketErr}` }
+
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
+  const path = `produtos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+  const bytes = Buffer.from(await file.arrayBuffer())
+
+  const { error } = await admin.storage
+    .from(SHOP_BUCKET)
+    .upload(path, bytes, { contentType: file.type, upsert: false })
+  if (error) return { ok: false, message: error.message }
+
+  const { data } = admin.storage.from(SHOP_BUCKET).getPublicUrl(path)
+  const { error: updateError } = await admin
+    .from('shop_products')
+    .update({ image_url: data.publicUrl, updated_at: new Date().toISOString() })
+    .eq('id', productId)
+  if (updateError) return { ok: false, message: updateError.message }
+
+  revalidatePath('/loja')
+  revalidatePath(`/loja/${product.slug}`)
+  return { ok: true, url: data.publicUrl }
+}

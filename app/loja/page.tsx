@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { ProductCard, ShopHero } from '@/components/loja/ProductCard'
 import { getShopCatalog } from '@/lib/shop-catalog'
 import { SHOP_NAME } from '@/lib/shop-brand'
+import { createServerSupabaseClient, hasSupabaseServerEnv } from '@/lib/supabase-server'
 
 export const metadata: Metadata = {
   title: 'Acqua Rios',
@@ -12,6 +14,21 @@ export const dynamic = 'force-dynamic'
 
 export default async function LojaPage() {
   const products = await getShopCatalog()
+  let shopOwner = false
+  if (hasSupabaseServerEnv()) {
+    const supabase = await createServerSupabaseClient()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (user) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('is_shop_owner, role')
+        .eq('id', user.id)
+        .maybeSingle()
+      shopOwner = Boolean(profile?.is_shop_owner) && profile?.role !== 'admin'
+    }
+  }
 
   return (
     <div className="min-h-screen">
@@ -21,6 +38,13 @@ export default async function LojaPage() {
         <p className="text-sm font-inter text-warmgray-600 dark:text-warmgray-400 text-center mb-8 max-w-2xl mx-auto">
           Catálogo em preparação. Produtos em breve à disposição.
         </p>
+        {shopOwner && (
+          <p className="text-center mb-8">
+            <Link href="/loja/painel" className="text-sm font-inter text-cyan-700 dark:text-cyan-400 hover:underline">
+              Atualizar fotos e preços
+            </Link>
+          </p>
+        )}
         {products.length === 0 ? (
           <p className="text-center text-warmgray-500 font-inter">Catálogo em preparação.</p>
         ) : (

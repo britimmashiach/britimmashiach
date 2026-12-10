@@ -149,7 +149,7 @@ function AccountTriggerContent({ session, isLeader }: { session: SessionDisplay;
 
 export function Header() {
   const { resolvedTheme, setTheme } = useTheme()
-  const { loading, sessionDisplay, isLeader, isMestre } = useProfile()
+  const { loading, sessionDisplay, isLeader, isMestre, isShopOwner } = useProfile()
   const canOpenLeaderPanel = isLeader || isMestre
   const showSession = Boolean(sessionDisplay)
   const showAuthLoading = loading && !showSession
@@ -299,6 +299,17 @@ export function Header() {
                         >
                           <Users className="h-3.5 w-3.5 text-warmgray-400 shrink-0" aria-hidden="true" />
                           Portal de Líderes
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                    {isShopOwner && (
+                      <DropdownMenuItem asChild className="cursor-pointer rounded-lg p-0 focus:bg-muted">
+                        <Link
+                          href="/loja/painel"
+                          className="flex w-full items-center gap-2 px-3 py-2 text-sm font-inter text-foreground"
+                        >
+                          <ShoppingBag className="h-3.5 w-3.5 text-warmgray-400 shrink-0" aria-hidden="true" />
+                          Minha loja
                         </Link>
                       </DropdownMenuItem>
                     )}
@@ -463,6 +474,16 @@ export function Header() {
                     >
                       <Users className="w-4 h-4 text-warmgray-400 shrink-0" aria-hidden="true" />
                       Portal de Líderes
+                    </Link>
+                  )}
+                  {isShopOwner && (
+                    <Link
+                      href="/loja/painel"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-inter text-foreground hover:bg-muted w-full"
+                    >
+                      <ShoppingBag className="w-4 h-4 text-warmgray-400 shrink-0" aria-hidden="true" />
+                      Minha loja
                     </Link>
                   )}
                   {sessionDisplay.role === 'admin' && (

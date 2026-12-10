@@ -15,6 +15,7 @@ export interface Database {
           formacao_concluida: boolean
           formacao_concluida_at: string | null
           is_mestre: boolean
+          is_shop_owner: boolean
           whatsapp: string | null
           whatsapp_notify: boolean
           stripe_customer_id: string | null
@@ -40,6 +41,7 @@ export interface Database {
           formacao_concluida?: boolean
           formacao_concluida_at?: string | null
           is_mestre?: boolean
+          is_shop_owner?: boolean
           whatsapp?: string | null
           whatsapp_notify?: boolean
           stripe_customer_id?: string | null
@@ -65,6 +67,7 @@ export interface Database {
           formacao_concluida?: boolean
           formacao_concluida_at?: string | null
           is_mestre?: boolean
+          is_shop_owner?: boolean
           whatsapp?: string | null
           whatsapp_notify?: boolean
           stripe_customer_id?: string | null
