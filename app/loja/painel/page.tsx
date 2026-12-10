@@ -41,7 +41,7 @@ export default async function LojaPainelPage() {
         <p className="text-sm font-inter uppercase tracking-wide text-cyan-700 dark:text-cyan-400">Acqua Rios</p>
         <h1 className="font-cinzel text-3xl text-petroleum-800 dark:text-parchment-100">Produtos</h1>
         <p className="text-sm font-inter text-warmgray-600 dark:text-warmgray-400">
-          Inclua um produto numa categoria e numa subcategoria que já existem, e troque o nome, a foto e o preço. Categoria nova fica com o administrador.
+          Inclua um produto numa categoria e numa subcategoria que já existem, e troque o nome, a descrição, a foto e o preço. Categoria nova fica com o administrador.
         </p>
         <Link href="/loja" className="inline-block text-sm font-inter text-cyan-700 dark:text-cyan-400 hover:underline">
           Ver a vitrine

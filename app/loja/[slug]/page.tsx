@@ -58,9 +58,11 @@ export default async function LojaProdutoPage({ params }: Props) {
           <p className="font-inter text-base font-medium text-cyan-800 dark:text-cyan-400 italic">
             {SHOP_AVAILABILITY_LABEL}
           </p>
-          <p className="text-base font-inter text-warmgray-700 dark:text-warmgray-300 leading-relaxed">
-            {product.description}
-          </p>
+          {product.description ? (
+            <p className="text-base font-inter text-warmgray-700 dark:text-warmgray-300 leading-relaxed whitespace-pre-line">
+              {product.description}
+            </p>
+          ) : null}
           <a
             href={wa}
             target="_blank"

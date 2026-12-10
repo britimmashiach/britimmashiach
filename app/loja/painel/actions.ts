@@ -15,6 +15,7 @@ export type ShopOwnerProduct = {
   is_active: boolean
   category: string
   parent_category: string
+  description: string
 }
 
 export type ShopCategoryChoice = {
@@ -67,7 +68,7 @@ export async function listShopOwnerProductsAction(): Promise<
   const admin = getSupabaseAdmin()
   const { data, error } = await admin
     .from('shop_products')
-    .select('id, slug, name, price_cents, image_url, is_active, category, category_id')
+    .select('id, slug, name, description, price_cents, image_url, is_active, category, category_id')
     .order('sort_order', { ascending: true })
 
   if (error) return { ok: false, message: error.message }
@@ -87,6 +88,7 @@ export async function listShopOwnerProductsAction(): Promise<
       is_active: product.is_active,
       category: product.category,
       parent_category: parent?.name || current?.name || product.category,
+      description: product.description ?? '',
     }
   })
 
@@ -176,6 +178,35 @@ export async function updateShopOwnerNameAction(
   return { ok: true, message: 'Nome atualizado.' }
 }
 
+export async function updateShopOwnerDescriptionAction(
+  id: string,
+  description: string,
+): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+  const gate = await requireShopOwner()
+  if (!gate.ok) return gate
+  if (!id) return { ok: false, message: 'Produto não encontrado.' }
+
+  const next = description.trim()
+  if (next.length > 2000) {
+    return { ok: false, message: 'A descrição pode ter até 2000 caracteres.' }
+  }
+
+  const admin = getSupabaseAdmin()
+  const { data, error } = await admin
+    .from('shop_products')
+    .update({ description: next, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .select('slug')
+    .maybeSingle()
+
+  if (error) return { ok: false, message: error.message }
+  if (!data) return { ok: false, message: 'Produto não encontrado.' }
+
+  revalidatePath('/loja')
+  revalidatePath(`/loja/${data.slug}`)
+  return { ok: true, message: 'Descrição atualizada.' }
+}
+
 function slugifyProductName(value: string): string {
   return value
     .normalize('NFD')
@@ -191,6 +222,7 @@ export async function createShopOwnerProductAction(input: {
   name: string
   priceCents: number
   categoryId: string
+  description?: string
 }): Promise<{ ok: true; id: string; message: string } | { ok: false; message: string }> {
   const gate = await requireShopOwner()
   if (!gate.ok) return gate
@@ -226,6 +258,10 @@ export async function createShopOwnerProductAction(input: {
   }
 
   const category = chosen.name
+  const description = (input.description ?? '').trim()
+  if (description.length > 2000) {
+    return { ok: false, message: 'A descrição pode ter até 2000 caracteres.' }
+  }
 
   const base = slugifyProductName(name)
   if (!base) return { ok: false, message: 'Não foi possível gerar o endereço do produto a partir do nome.' }
@@ -249,7 +285,7 @@ export async function createShopOwnerProductAction(input: {
     .insert({
       slug,
       name,
-      description: '',
+      description,
       price_cents: Math.round(input.priceCents),
       category,
       category_id: chosen.id,

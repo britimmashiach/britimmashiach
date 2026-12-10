@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Upload } from 'lucide-react'
 import {
   createShopOwnerProductAction,
+  updateShopOwnerDescriptionAction,
   updateShopOwnerNameAction,
   updateShopOwnerPriceAction,
   uploadShopOwnerImageAction,
@@ -59,8 +60,12 @@ export function ShopOwnerPanel({
   const [names, setNames] = useState<Record<string, string>>(() =>
     Object.fromEntries(products.map((p) => [p.id, p.name])),
   )
+  const [descriptions, setDescriptions] = useState<Record<string, string>>(() =>
+    Object.fromEntries(products.map((p) => [p.id, p.description ?? ''])),
+  )
   const [busy, setBusy] = useState<string | null>(null)
   const [newName, setNewName] = useState('')
+  const [newDescription, setNewDescription] = useState('')
   const [newPrice, setNewPrice] = useState('')
   const [parentId, setParentId] = useState(categories[0]?.id ?? '')
   const selectedParent = categories.find((category) => category.id === parentId) ?? categories[0]
@@ -69,6 +74,7 @@ export function ShopOwnerPanel({
 
   async function save(product: ShopOwnerProduct) {
     const name = (names[product.id] ?? '').trim()
+    const description = (descriptions[product.id] ?? '').trim()
     const cents = parseReais(prices[product.id] ?? '')
     if (!name) {
       toast.error('Nome', { description: 'Escreva o nome do produto.' })
@@ -85,6 +91,13 @@ export function ShopOwnerPanel({
         const named = await updateShopOwnerNameAction(product.id, name)
         if (!named.ok) {
           toast.error('Nome', { description: named.message })
+          return
+        }
+      }
+      if (description !== (product.description ?? '').trim()) {
+        const described = await updateShopOwnerDescriptionAction(product.id, description)
+        if (!described.ok) {
+          toast.error('Descrição', { description: described.message })
           return
         }
       }
@@ -140,6 +153,7 @@ export function ShopOwnerPanel({
     try {
       const result = await createShopOwnerProductAction({
         name: newName,
+        description: newDescription,
         priceCents: cents,
         categoryId,
       })
@@ -149,6 +163,7 @@ export function ShopOwnerPanel({
       }
       toast.success('Produto incluído', { description: 'Agora envie a foto no cartão dele.' })
       setNewName('')
+      setNewDescription('')
       setNewPrice('')
       router.refresh()
     } finally {
@@ -183,6 +198,16 @@ export function ShopOwnerPanel({
                 onChange={(event) => setNewName(event.target.value)}
                 className={fieldClass}
                 maxLength={120}
+              />
+            </label>
+            <label className="block text-sm font-inter text-foreground sm:col-span-2">
+              Descrição
+              <textarea
+                value={newDescription}
+                onChange={(event) => setNewDescription(event.target.value)}
+                className={`${fieldClass} min-h-24 resize-y`}
+                maxLength={2000}
+                placeholder="Detalhes do produto, como aroma, tamanho e modo de usar."
               />
             </label>
             <label className="block text-sm font-inter text-foreground">
@@ -270,7 +295,7 @@ export function ShopOwnerPanel({
 
                       <div className="min-w-0 flex-1 space-y-3">
                         <p className="text-xs font-inter text-warmgray-500">
-                          {product.is_active ? category : `${category} · oculto na vitrine`}
+                          {product.is_active ? product.category : `${product.category} · oculto na vitrine`}
                         </p>
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                           <label className="block flex-1 text-sm font-inter text-foreground">
@@ -300,6 +325,19 @@ export function ShopOwnerPanel({
                             />
                           </label>
                         </div>
+                        <label className="block text-sm font-inter text-foreground">
+                          Descrição
+                          <textarea
+                            value={descriptions[product.id] ?? ''}
+                            onChange={(event) =>
+                              setDescriptions((prev) => ({ ...prev, [product.id]: event.target.value }))
+                            }
+                            className={`${fieldClass} min-h-24 resize-y`}
+                            maxLength={2000}
+                            aria-label={`Descrição de ${product.name}`}
+                            placeholder="Detalhes do produto, como aroma, tamanho e modo de usar."
+                          />
+                        </label>
                         <div className="flex flex-col gap-2 sm:flex-row">
                           <button
                             type="button"

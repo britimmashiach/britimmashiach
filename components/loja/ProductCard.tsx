@@ -49,9 +49,13 @@ export function ProductCard({
             {product.name}
           </h2>
         </div>
-        <p className="text-sm font-inter text-warmgray-600 dark:text-warmgray-400 leading-relaxed flex-1 line-clamp-3">
-          {product.description}
-        </p>
+        {product.description ? (
+          <p className="text-sm font-inter text-warmgray-600 dark:text-warmgray-400 leading-relaxed flex-1 line-clamp-3 whitespace-pre-line">
+            {product.description}
+          </p>
+        ) : (
+          <div className="flex-1" />
+        )}
         <p className={`font-inter text-sm font-medium italic ${availabilityClassName}`}>
           {availabilityLabel}
         </p>
