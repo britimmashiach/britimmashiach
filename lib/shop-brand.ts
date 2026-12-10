@@ -15,7 +15,7 @@ export const SHOP_TAGLINE =
 export const SHOP_AVAILABILITY_LABEL = 'Em breve à disposição'
 
 export const SHOP_WHATSAPP =
-  process.env.NEXT_PUBLIC_SHOP_WHATSAPP?.trim().replace(/\D/g, '') || '5516996326446'
+  process.env.NEXT_PUBLIC_SHOP_WHATSAPP?.trim().replace(/\D/g, '') || '554588169565'
 
 export function shopWhatsAppUrl(message: string): string {
   return `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(message)}`
