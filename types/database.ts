@@ -153,6 +153,39 @@ export interface Database {
         }
         Relationships: []
       }
+      shop_promotions: {
+        Row: {
+          id: string
+          title: string
+          body: string
+          product_id: string | null
+          product_name: string | null
+          product_slug: string | null
+          is_active: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          title: string
+          body: string
+          product_id?: string | null
+          product_name?: string | null
+          product_slug?: string | null
+          is_active?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          title?: string
+          body?: string
+          product_id?: string | null
+          product_name?: string | null
+          product_slug?: string | null
+          is_active?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
       leader_modules: {
         Row: {
           id: string

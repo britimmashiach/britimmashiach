@@ -40,6 +40,7 @@ export async function sendEmail(params: {
   html: string
   text?: string
   replyTo?: string
+  bcc?: string[]
   attachments?: EmailAttachment[]
 }): Promise<boolean> {
   if (!hasResendEnv()) {
@@ -63,6 +64,7 @@ export async function sendEmail(params: {
         html: params.html,
         text: params.text,
         ...(params.replyTo ? { reply_to: params.replyTo } : {}),
+        ...(params.bcc?.length ? { bcc: params.bcc } : {}),
         ...(params.attachments?.length
           ? {
               attachments: params.attachments.map((a) => ({

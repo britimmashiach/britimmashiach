@@ -1,8 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { createServerSupabaseClient, hasSupabaseServerEnv } from '@/lib/supabase-server'
 import { getSupabaseAdmin, hasServiceRoleEnv } from '@/lib/supabase-admin'
+import { broadcastShopPromotion } from '@/lib/broadcast-shop-promotion'
+import { isResendConfigured } from '@/lib/email'
+import { getWhatsAppProvider } from '@/lib/whatsapp-notify'
 
 type Gate = { ok: true } | { ok: false; message: string }
 
@@ -368,4 +372,118 @@ export async function uploadShopOwnerImageAction(
   revalidatePath('/loja')
   revalidatePath(`/loja/${product.slug}`)
   return { ok: true, url: data.publicUrl }
+}
+
+export type ShopOwnerPromotion = {
+  id: string
+  title: string
+  body: string
+  product_name: string | null
+}
+
+export async function listShopOwnerPromotionsAction(): Promise<
+  { ok: true; promotions: ShopOwnerPromotion[] } | { ok: false; message: string }
+> {
+  const gate = await requireShopOwner()
+  if (!gate.ok) return gate
+
+  const admin = getSupabaseAdmin()
+  const { data, error } = await admin
+    .from('shop_promotions')
+    .select('id, title, body, product_name, created_at')
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+
+  if (error) return { ok: false, message: error.message }
+  return {
+    ok: true,
+    promotions: (data ?? []).map((row) => ({
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      product_name: row.product_name,
+    })),
+  }
+}
+
+export async function createShopPromotionAction(input: {
+  title: string
+  body: string
+  productId?: string
+}): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+  const gate = await requireShopOwner()
+  if (!gate.ok) return gate
+
+  const title = input.title.trim()
+  const body = input.body.trim()
+  if (!title || title.length > 120) return { ok: false, message: 'Escreva o título da promoção, com até 120 caracteres.' }
+  if (!body || body.length > 1000) return { ok: false, message: 'Escreva os detalhes da promoção, com até 1000 caracteres.' }
+
+  const admin = getSupabaseAdmin()
+  let productName: string | null = null
+  let productSlug: string | null = null
+  let productId: string | null = null
+  if (input.productId) {
+    const { data: product, error: productError } = await admin
+      .from('shop_products')
+      .select('id, name, slug')
+      .eq('id', input.productId)
+      .maybeSingle()
+    if (productError) return { ok: false, message: productError.message }
+    if (!product) return { ok: false, message: 'Produto não encontrado.' }
+    productId = product.id
+    productName = product.name
+    productSlug = product.slug
+  }
+
+  const { error } = await admin.from('shop_promotions').insert({
+    title,
+    body,
+    product_id: productId,
+    product_name: productName,
+    product_slug: productSlug,
+    is_active: true,
+  })
+  if (error) return { ok: false, message: error.message }
+
+  const { count: emailCount } = await admin
+    .from('profiles')
+    .select('id', { count: 'exact', head: true })
+    .not('email', 'is', null)
+  const { count: whatsappCount } = await admin
+    .from('profiles')
+    .select('id', { count: 'exact', head: true })
+    .eq('whatsapp_notify', true)
+    .not('whatsapp', 'is', null)
+
+  after(async () => {
+    await broadcastShopPromotion({ title, body, productName })
+  })
+
+  revalidatePath('/loja')
+
+  const emailNote = isResendConfigured()
+    ? `E-mail para ${emailCount ?? 0} membro(s) com conta.`
+    : 'O e-mail ainda não está configurado no servidor, então o aviso ficou só na loja.'
+  const whatsappNote =
+    getWhatsAppProvider() === 'none'
+      ? 'O WhatsApp ainda não está configurado no servidor.'
+      : `WhatsApp para ${whatsappCount ?? 0} membro(s) que aceitaram receber aviso.`
+
+  return { ok: true, message: `Promoção publicada na loja. ${emailNote} ${whatsappNote}` }
+}
+
+export async function endShopPromotionAction(
+  id: string,
+): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+  const gate = await requireShopOwner()
+  if (!gate.ok) return gate
+  if (!id) return { ok: false, message: 'Promoção não encontrada.' }
+
+  const admin = getSupabaseAdmin()
+  const { error } = await admin.from('shop_promotions').update({ is_active: false }).eq('id', id)
+  if (error) return { ok: false, message: error.message }
+
+  revalidatePath('/loja')
+  return { ok: true, message: 'Promoção encerrada. Ela saiu da vitrine.' }
 }
