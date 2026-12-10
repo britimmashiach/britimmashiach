@@ -9,6 +9,7 @@ import {
   updateShopOwnerNameAction,
   updateShopOwnerPriceAction,
   uploadShopOwnerImageAction,
+  type ShopCategoryChoice,
   type ShopOwnerProduct,
 } from '@/app/loja/painel/actions'
 
@@ -25,12 +26,31 @@ function parseReais(value: string): number {
 const fieldClass =
   'mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30'
 
-export function ShopOwnerPanel({ products }: { products: ShopOwnerProduct[] }) {
+export function ShopOwnerPanel({
+  products,
+  categories,
+}: {
+  products: ShopOwnerProduct[]
+  categories: ShopCategoryChoice[]
+}) {
   const router = useRouter()
-  const categories = useMemo(() => {
-    const names = Array.from(new Set(products.map((product) => product.category).filter(Boolean)))
-    names.sort((a, b) => a.localeCompare(b, 'pt-BR'))
-    return names
+  const groups = useMemo(() => {
+    const order: string[] = []
+    const map = new Map<string, Map<string, ShopOwnerProduct[]>>()
+    for (const product of products) {
+      const parent = product.parent_category || product.category
+      if (!map.has(parent)) {
+        map.set(parent, new Map())
+        order.push(parent)
+      }
+      const children = map.get(parent)!
+      if (!children.has(product.category)) children.set(product.category, [])
+      children.get(product.category)!.push(product)
+    }
+    return order.map((parent) => ({
+      parent,
+      sections: [...(map.get(parent)?.entries() ?? [])].map(([name, items]) => ({ name, items })),
+    }))
   }, [products])
 
   const [prices, setPrices] = useState<Record<string, string>>(() =>
@@ -42,7 +62,9 @@ export function ShopOwnerPanel({ products }: { products: ShopOwnerProduct[] }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [newName, setNewName] = useState('')
   const [newPrice, setNewPrice] = useState('')
-  const [newCategory, setNewCategory] = useState(categories[0] ?? '')
+  const [parentId, setParentId] = useState(categories[0]?.id ?? '')
+  const selectedParent = categories.find((category) => category.id === parentId) ?? categories[0]
+  const [childId, setChildId] = useState(selectedParent?.children[0]?.id ?? '')
   const [adding, setAdding] = useState(false)
 
   async function save(product: ShopOwnerProduct) {
@@ -108,7 +130,8 @@ export function ShopOwnerPanel({ products }: { products: ShopOwnerProduct[] }) {
       toast.error('Produto', { description: 'Use um preço como 45,00.' })
       return
     }
-    if (!newCategory) {
+    const categoryId = selectedParent?.children.length ? childId : selectedParent?.id
+    if (!categoryId) {
       toast.error('Produto', { description: 'Escolha uma categoria que já existe.' })
       return
     }
@@ -118,7 +141,7 @@ export function ShopOwnerPanel({ products }: { products: ShopOwnerProduct[] }) {
       const result = await createShopOwnerProductAction({
         name: newName,
         priceCents: cents,
-        category: newCategory,
+        categoryId,
       })
       if (!result.ok) {
         toast.error('Produto', { description: result.message })
@@ -149,7 +172,7 @@ export function ShopOwnerPanel({ products }: { products: ShopOwnerProduct[] }) {
         >
           <h2 className="font-cinzel text-lg text-petroleum-800 dark:text-parchment-100">Incluir produto</h2>
           <p className="text-xs font-inter text-warmgray-500">
-            A lista só mostra categorias que já existem. A foto é enviada depois, no cartão do produto.
+            Escolha uma categoria que já existe. Não há campo para criar categoria nova. A foto é enviada depois, no cartão do produto.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm font-inter text-foreground">
@@ -173,20 +196,40 @@ export function ShopOwnerPanel({ products }: { products: ShopOwnerProduct[] }) {
                 placeholder="45,00"
               />
             </label>
-            <label className="block text-sm font-inter text-foreground sm:col-span-2">
+            <label className="block text-sm font-inter text-foreground">
               Categoria
               <select
-                value={newCategory}
-                onChange={(event) => setNewCategory(event.target.value)}
+                value={selectedParent?.id ?? ''}
+                onChange={(event) => {
+                  const next = categories.find((category) => category.id === event.target.value)
+                  setParentId(event.target.value)
+                  setChildId(next?.children[0]?.id ?? '')
+                }}
                 className={fieldClass}
               >
                 {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
+                  <option key={category.id} value={category.id}>
+                    {category.name}
                   </option>
                 ))}
               </select>
             </label>
+            {selectedParent && selectedParent.children.length > 0 && (
+              <label className="block text-sm font-inter text-foreground">
+                Subcategoria
+                <select
+                  value={childId}
+                  onChange={(event) => setChildId(event.target.value)}
+                  className={fieldClass}
+                >
+                  {selectedParent.children.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
           <button
             type="submit"
@@ -198,13 +241,18 @@ export function ShopOwnerPanel({ products }: { products: ShopOwnerProduct[] }) {
         </form>
       )}
 
-      {categories.map((category) => (
-        <section key={category} className="space-y-3">
-          <h2 className="font-cinzel text-xl text-petroleum-800 dark:text-parchment-100">{category}</h2>
+      {groups.map((group) => (
+        <section key={group.parent} className="space-y-4">
+          <h2 className="font-cinzel text-xl text-petroleum-800 dark:text-parchment-100">{group.parent}</h2>
+          {group.sections.map((section) => (
+            <div key={section.name} className="space-y-3">
+              {section.name !== group.parent && (
+                <h3 className="font-inter text-sm font-semibold uppercase tracking-wide text-cyan-800 dark:text-cyan-300">
+                  {section.name}
+                </h3>
+              )}
           <ul className="space-y-4">
-            {products
-              .filter((product) => product.category === category)
-              .map((product) => {
+            {section.items.map((product) => {
                 const locked = busy === product.id
                 return (
                   <li key={product.id} className="glass-card p-4 sm:p-5">
@@ -284,6 +332,8 @@ export function ShopOwnerPanel({ products }: { products: ShopOwnerProduct[] }) {
                 )
               })}
           </ul>
+            </div>
+          ))}
         </section>
       ))}
     </div>

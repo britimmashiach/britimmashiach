@@ -14,6 +14,13 @@ export type ShopOwnerProduct = {
   image_url: string | null
   is_active: boolean
   category: string
+  parent_category: string
+}
+
+export type ShopCategoryChoice = {
+  id: string
+  name: string
+  children: { id: string; name: string }[]
 }
 
 const SHOP_BUCKET = 'loja'
@@ -60,11 +67,57 @@ export async function listShopOwnerProductsAction(): Promise<
   const admin = getSupabaseAdmin()
   const { data, error } = await admin
     .from('shop_products')
-    .select('id, slug, name, price_cents, image_url, is_active, category')
+    .select('id, slug, name, price_cents, image_url, is_active, category, category_id')
     .order('sort_order', { ascending: true })
 
   if (error) return { ok: false, message: error.message }
-  return { ok: true, products: data ?? [] }
+
+  const { data: categories } = await admin.from('shop_categories').select('id, name, parent_id, sort_order')
+  const byId = new Map((categories ?? []).map((category) => [category.id, category]))
+
+  const products: ShopOwnerProduct[] = (data ?? []).map((product) => {
+    const current = product.category_id ? byId.get(product.category_id) : undefined
+    const parent = current?.parent_id ? byId.get(current.parent_id) : undefined
+    return {
+      id: product.id,
+      slug: product.slug,
+      name: product.name,
+      price_cents: product.price_cents,
+      image_url: product.image_url,
+      is_active: product.is_active,
+      category: product.category,
+      parent_category: parent?.name || current?.name || product.category,
+    }
+  })
+
+  return { ok: true, products }
+}
+
+export async function listShopOwnerCategoriesAction(): Promise<
+  { ok: true; categories: ShopCategoryChoice[] } | { ok: false; message: string }
+> {
+  const gate = await requireShopOwner()
+  if (!gate.ok) return gate
+
+  const admin = getSupabaseAdmin()
+  const { data, error } = await admin
+    .from('shop_categories')
+    .select('id, name, parent_id, sort_order')
+    .order('sort_order', { ascending: true })
+
+  if (error) return { ok: false, message: error.message }
+
+  const rows = data ?? []
+  const parents = rows.filter((row) => !row.parent_id)
+  const categories = parents.map((parent) => ({
+    id: parent.id,
+    name: parent.name,
+    children: rows
+      .filter((row) => row.parent_id === parent.id)
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((row) => ({ id: row.id, name: row.name })),
+  }))
+  return { ok: true, categories }
 }
 
 export async function updateShopOwnerPriceAction(
@@ -137,7 +190,7 @@ function slugifyProductName(value: string): string {
 export async function createShopOwnerProductAction(input: {
   name: string
   priceCents: number
-  category: string
+  categoryId: string
 }): Promise<{ ok: true; id: string; message: string } | { ok: false; message: string }> {
   const gate = await requireShopOwner()
   if (!gate.ok) return gate
@@ -150,17 +203,29 @@ export async function createShopOwnerProductAction(input: {
     return { ok: false, message: 'Preço inválido. Use um valor em reais, como 45,00.' }
   }
 
-  const category = input.category.trim()
-  if (!category) return { ok: false, message: 'Escolha uma categoria que já existe.' }
+  const categoryId = input.categoryId.trim()
+  if (!categoryId) return { ok: false, message: 'Escolha uma categoria que já existe.' }
 
   const admin = getSupabaseAdmin()
-  const { data: existingCategories, error: categoryError } = await admin.from('shop_products').select('category')
+  const { data: chosen, error: categoryError } = await admin
+    .from('shop_categories')
+    .select('id, name')
+    .eq('id', categoryId)
+    .maybeSingle()
   if (categoryError) return { ok: false, message: categoryError.message }
+  if (!chosen) return { ok: false, message: 'Essa categoria ainda não existe. Peça ao administrador para criá-la.' }
 
-  const allowed = new Set((existingCategories ?? []).map((row) => row.category))
-  if (!allowed.has(category)) {
-    return { ok: false, message: 'Essa categoria ainda não existe. Peça ao administrador para criá-la.' }
+  const { data: children, error: childError } = await admin
+    .from('shop_categories')
+    .select('id')
+    .eq('parent_id', chosen.id)
+    .limit(1)
+  if (childError) return { ok: false, message: childError.message }
+  if (children && children.length > 0) {
+    return { ok: false, message: 'Escolha a subcategoria. Categoria nova não pode ser criada aqui.' }
   }
+
+  const category = chosen.name
 
   const base = slugifyProductName(name)
   if (!base) return { ok: false, message: 'Não foi possível gerar o endereço do produto a partir do nome.' }
@@ -187,6 +252,7 @@ export async function createShopOwnerProductAction(input: {
       description: '',
       price_cents: Math.round(input.priceCents),
       category,
+      category_id: chosen.id,
       image_url: null,
       is_active: true,
       sort_order: (last?.sort_order ?? 0) + 1,

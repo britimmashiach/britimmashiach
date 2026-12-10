@@ -92,6 +92,7 @@ export interface Database {
           description: string
           price_cents: number
           category: string
+          category_id: string | null
           image_url: string | null
           is_active: boolean
           sort_order: number
@@ -105,6 +106,7 @@ export interface Database {
           description?: string
           price_cents: number
           category?: string
+          category_id?: string | null
           image_url?: string | null
           is_active?: boolean
           sort_order?: number
@@ -118,11 +120,36 @@ export interface Database {
           description?: string
           price_cents?: number
           category?: string
+          category_id?: string | null
           image_url?: string | null
           is_active?: boolean
           sort_order?: number
           created_at?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      shop_categories: {
+        Row: {
+          id: string
+          name: string
+          parent_id: string | null
+          sort_order: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          parent_id?: string | null
+          sort_order?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          parent_id?: string | null
+          sort_order?: number
+          created_at?: string
         }
         Relationships: []
       }

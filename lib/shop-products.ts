@@ -9,6 +9,7 @@ export type ShopProduct = {
   description: string
   priceCents: number
   category: string
+  parentCategory?: string
   imageUrl?: string | null
 }
 

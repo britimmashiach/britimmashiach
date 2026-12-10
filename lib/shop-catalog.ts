@@ -8,15 +8,29 @@ type DbRow = {
   price_cents: number
   category: string
   image_url: string | null
+  category_id?: string | null
+  sort_order?: number
 }
 
-function mapRow(row: DbRow): ShopProduct {
+type DbCategory = {
+  id: string
+  name: string
+  parent_id: string | null
+  sort_order: number
+}
+
+function mapRow(row: DbRow, categories: DbCategory[]): ShopProduct {
+  const current = categories.find((category) => category.id === row.category_id)
+  const parent = current?.parent_id
+    ? categories.find((category) => category.id === current.parent_id)
+    : null
   return {
     slug: row.slug,
     name: row.name,
     description: row.description,
     priceCents: row.price_cents,
     category: row.category,
+    parentCategory: parent?.name || current?.name || row.category,
     imageUrl: row.image_url,
   }
 }
@@ -34,14 +48,26 @@ export async function getShopCatalog(): Promise<ShopProduct[]> {
   if (!supabase) return FALLBACK_SHOP_PRODUCTS
 
   try {
-    const { data, error } = await supabase
+    const listed = await supabase
       .from('shop_products')
-      .select('slug, name, description, price_cents, category, image_url')
+      .select('slug, name, description, price_cents, category, image_url, category_id, sort_order')
       .eq('is_active', true)
       .order('sort_order', { ascending: true })
+    const rows = listed.error
+      ? (
+          await supabase
+            .from('shop_products')
+            .select('slug, name, description, price_cents, category, image_url')
+            .eq('is_active', true)
+            .order('sort_order', { ascending: true })
+        ).data
+      : listed.data
+    if (!rows?.length) return FALLBACK_SHOP_PRODUCTS
 
-    if (error || !data?.length) return FALLBACK_SHOP_PRODUCTS
-    return data.map(mapRow)
+    const { data: categories } = await supabase
+      .from('shop_categories')
+      .select('id, name, parent_id, sort_order')
+    return rows.map((row) => mapRow(row, categories ?? []))
   } catch {
     return FALLBACK_SHOP_PRODUCTS
   }
@@ -61,7 +87,8 @@ export async function getShopProduct(slug: string): Promise<ShopProduct | null> 
       .maybeSingle()
 
     if (error || !data) return fallback
-    return mapRow(data)
+    const { data: categories } = await supabase.from('shop_categories').select('id, name, parent_id, sort_order')
+    return mapRow(data, categories ?? [])
   } catch {
     return fallback
   }

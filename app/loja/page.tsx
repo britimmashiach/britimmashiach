@@ -3,6 +3,30 @@ import Link from 'next/link'
 import { ProductCard, ShopHero } from '@/components/loja/ProductCard'
 import { getShopCatalog } from '@/lib/shop-catalog'
 import { SHOP_NAME } from '@/lib/shop-brand'
+import type { ShopProduct } from '@/lib/shop-products'
+
+function groupShopProducts(products: ShopProduct[]) {
+  const parents: string[] = []
+  const sections = new Map<string, Map<string, ShopProduct[]>>()
+  for (const product of products) {
+    const parent = product.parentCategory || product.category
+    const child = product.category
+    if (!sections.has(parent)) {
+      sections.set(parent, new Map())
+      parents.push(parent)
+    }
+    const group = sections.get(parent)!
+    if (!group.has(child)) group.set(child, [])
+    group.get(child)!.push(product)
+  }
+  return parents.map((parent) => ({
+    parent,
+    sections: [...(sections.get(parent)?.entries() ?? [])].map(([name, items]) => ({
+      name,
+      products: items,
+    })),
+  }))
+}
 import { createServerSupabaseClient, hasSupabaseServerEnv } from '@/lib/supabase-server'
 
 export const metadata: Metadata = {
@@ -48,9 +72,27 @@ export default async function LojaPage() {
         {products.length === 0 ? (
           <p className="text-center text-warmgray-500 font-inter">Catálogo em preparação.</p>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((p) => (
-              <ProductCard key={p.slug} product={p} />
+          <div className="space-y-12">
+            {groupShopProducts(products).map((group) => (
+              <section key={group.parent} className="space-y-8">
+                <h2 className="font-cinzel text-2xl text-center text-petroleum-800 dark:text-parchment-100">
+                  {group.parent}
+                </h2>
+                {group.sections.map((section) => (
+                  <div key={section.name} className="space-y-4">
+                    {section.name !== group.parent && (
+                      <h3 className="font-inter text-sm font-semibold uppercase tracking-wide text-cyan-800 dark:text-cyan-300">
+                        {section.name}
+                      </h3>
+                    )}
+                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                      {section.products.map((product) => (
+                        <ProductCard key={product.slug} product={product} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </section>
             ))}
           </div>
         )}

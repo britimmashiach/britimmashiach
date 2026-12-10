@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createServerSupabaseClient, hasSupabaseServerEnv } from '@/lib/supabase-server'
 import { ShopOwnerPanel } from '@/components/loja/ShopOwnerPanel'
-import { listShopOwnerProductsAction } from '@/app/loja/painel/actions'
+import { listShopOwnerCategoriesAction, listShopOwnerProductsAction } from '@/app/loja/painel/actions'
 
 export const metadata: Metadata = {
   title: 'Minha loja',
@@ -33,6 +33,7 @@ export default async function LojaPainelPage() {
   if (missingFlag || !allowed) redirect('/loja')
 
   const listed = await listShopOwnerProductsAction()
+  const categories = await listShopOwnerCategoriesAction()
 
   return (
     <div className="container mx-auto max-w-3xl px-4 py-10 space-y-6">
@@ -40,7 +41,7 @@ export default async function LojaPainelPage() {
         <p className="text-sm font-inter uppercase tracking-wide text-cyan-700 dark:text-cyan-400">Acqua Rios</p>
         <h1 className="font-cinzel text-3xl text-petroleum-800 dark:text-parchment-100">Produtos</h1>
         <p className="text-sm font-inter text-warmgray-600 dark:text-warmgray-400">
-          Inclua um produto numa categoria que já existe, e troque o nome, a foto e o preço. Categoria nova fica com o administrador.
+          Inclua um produto numa categoria e numa subcategoria que já existem, e troque o nome, a foto e o preço. Categoria nova fica com o administrador.
         </p>
         <Link href="/loja" className="inline-block text-sm font-inter text-cyan-700 dark:text-cyan-400 hover:underline">
           Ver a vitrine
@@ -50,7 +51,10 @@ export default async function LojaPainelPage() {
       {!listed.ok ? (
         <p className="text-sm font-inter text-amber-800 dark:text-amber-200">{listed.message}</p>
       ) : (
-        <ShopOwnerPanel products={listed.products} />
+        <ShopOwnerPanel
+          products={listed.products}
+          categories={categories.ok ? categories.categories : []}
+        />
       )}
     </div>
   )
