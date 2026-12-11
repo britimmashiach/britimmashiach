@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ProductCard, ShopHero } from '@/components/loja/ProductCard'
+import { ShopBuyBox } from '@/components/loja/ShopBuyBox'
 import { getShopCatalog } from '@/lib/shop-catalog'
 import { getActiveShopPromotions } from '@/lib/shop-promotions'
-import { SHOP_NAME } from '@/lib/shop-brand'
+import { formatShopPrice, SHOP_NAME } from '@/lib/shop-brand'
+import { shopLineLabel } from '@/lib/shop-order'
 import type { ShopProduct } from '@/lib/shop-products'
 
 function groupShopProducts(products: ShopProduct[]) {
@@ -32,7 +34,7 @@ import { createServerSupabaseClient, hasSupabaseServerEnv } from '@/lib/supabase
 
 export const metadata: Metadata = {
   title: 'Acqua Rios',
-  description: `${SHOP_NAME}: velas decorativas e artigos Kosher para o lar. Brit Im Mashiach, Franca SP.`,
+  description: `${SHOP_NAME}: Casa & Luz, Botânica e Aromas. O pedido segue pelo WhatsApp. Brit Im Mashiach, Franca SP.`,
 }
 
 export const dynamic = 'force-dynamic'
@@ -62,7 +64,8 @@ export default async function LojaPage() {
 
       <section className="container mx-auto px-4 py-12 max-w-5xl">
         <p className="text-sm font-inter text-warmgray-600 dark:text-warmgray-400 text-center mb-8 max-w-2xl mx-auto">
-          Catálogo em preparação. Produtos em breve à disposição.
+          Escolha os produtos e a quantidade. Ao finalizar, o pedido segue pelo WhatsApp da {SHOP_NAME}, com as
+          referências e o seu contato. O pagamento é combinado diretamente com a loja.
         </p>
         {promotions.length > 0 && (
           <div className="mb-10 space-y-4">
@@ -109,9 +112,27 @@ export default async function LojaPage() {
                       </h3>
                     )}
                     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                      {section.products.map((product) => (
-                        <ProductCard key={product.slug} product={product} />
-                      ))}
+                      {section.products.map((product) => {
+                        const forSale = product.priceCents > 0
+                        return (
+                          <ProductCard
+                            key={product.slug}
+                            product={product}
+                            priceLabel={forSale ? formatShopPrice(product.priceCents) : undefined}
+                            actions={
+                              forSale ? (
+                                <ShopBuyBox
+                                  slug={product.slug}
+                                  name={product.name}
+                                  category={shopLineLabel(product)}
+                                  priceCents={product.priceCents}
+                                  compact
+                                />
+                              ) : undefined
+                            }
+                          />
+                        )
+                      })}
                     </div>
                   </div>
                 ))}

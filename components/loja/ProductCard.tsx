@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { shopWhatsAppUrl, SHOP_NAME, SHOP_TAGLINE, SHOP_AVAILABILITY_LABEL } from '@/lib/shop-brand'
 import type { ShopProduct } from '@/lib/shop-products'
@@ -10,6 +11,8 @@ type ProductCardProps = {
   shopName?: string
   availabilityLabel?: string
   whatsappUrl?: string
+  priceLabel?: string
+  actions?: ReactNode
   PlaceholderIcon?: LucideIcon
   availabilityClassName?: string
 }
@@ -20,12 +23,14 @@ export function ProductCard({
   shopName = SHOP_NAME,
   availabilityLabel = SHOP_AVAILABILITY_LABEL,
   whatsappUrl,
+  priceLabel,
+  actions,
   PlaceholderIcon = Flame,
   availabilityClassName = 'text-cyan-800 dark:text-cyan-400',
 }: ProductCardProps) {
   const wa =
     whatsappUrl ??
-    shopWhatsAppUrl(`${shopName} — Shalom! Tenho interesse em: ${product.name}.`)
+    shopWhatsAppUrl(`${shopName}. Shalom! Tenho interesse em: ${product.name}.`)
 
   return (
     <article className="glass-card overflow-hidden flex flex-col h-full">
@@ -56,9 +61,15 @@ export function ProductCard({
         ) : (
           <div className="flex-1" />
         )}
-        <p className={`font-inter text-sm font-medium italic ${availabilityClassName}`}>
-          {availabilityLabel}
-        </p>
+        {priceLabel ? (
+          <p className="font-inter text-base font-semibold text-petroleum-800 dark:text-parchment-100">
+            {priceLabel}
+          </p>
+        ) : (
+          <p className={`font-inter text-sm font-medium italic ${availabilityClassName}`}>
+            {availabilityLabel}
+          </p>
+        )}
         <div className="flex flex-col gap-2 pt-1">
           <Link
             href={href}
@@ -66,14 +77,16 @@ export function ProductCard({
           >
             Ver detalhes
           </Link>
-          <a
-            href={wa}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full text-center rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white py-2.5 text-sm font-inter font-semibold transition-colors"
-          >
-            Tenho interesse
-          </a>
+          {actions ?? (
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full text-center rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white py-2.5 text-sm font-inter font-semibold transition-colors"
+            >
+              Tenho interesse
+            </a>
+          )}
         </div>
       </div>
     </article>

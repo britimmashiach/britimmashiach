@@ -19,6 +19,14 @@ type DbCategory = {
   sort_order: number
 }
 
+function rank(row: DbRow, categories: DbCategory[]): [number, number, number] {
+  const current = categories.find((category) => category.id === row.category_id)
+  const parent = current?.parent_id
+    ? categories.find((category) => category.id === current.parent_id)
+    : current
+  return [parent?.sort_order ?? 999, current?.sort_order ?? 999, row.sort_order ?? 0]
+}
+
 function mapRow(row: DbRow, categories: DbCategory[]): ShopProduct {
   const current = categories.find((category) => category.id === row.category_id)
   const parent = current?.parent_id
@@ -67,7 +75,14 @@ export async function getShopCatalog(): Promise<ShopProduct[]> {
     const { data: categories } = await supabase
       .from('shop_categories')
       .select('id, name, parent_id, sort_order')
-    return rows.map((row) => mapRow(row, categories ?? []))
+    const tree = categories ?? []
+    return [...rows]
+      .sort((a, b) => {
+        const left = rank(a, tree)
+        const right = rank(b, tree)
+        return left[0] - right[0] || left[1] - right[1] || left[2] - right[2] || a.name.localeCompare(b.name, 'pt')
+      })
+      .map((row) => mapRow(row, tree))
   } catch {
     return FALLBACK_SHOP_PRODUCTS
   }
@@ -81,7 +96,7 @@ export async function getShopProduct(slug: string): Promise<ShopProduct | null> 
   try {
     const { data, error } = await supabase
       .from('shop_products')
-      .select('slug, name, description, price_cents, category, image_url')
+      .select('slug, name, description, price_cents, category, image_url, category_id')
       .eq('slug', slug)
       .eq('is_active', true)
       .maybeSingle()
