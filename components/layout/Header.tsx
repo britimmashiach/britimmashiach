@@ -50,21 +50,22 @@ type NavItem = {
   label: string
   icon: typeof BookOpen
   accent?: 'gold' | 'shop' | 'merch'
+  chip?: string
 }
 
 const mainNavLinks: NavItem[] = [
-  { href: '/sobre', label: 'Quem somos', icon: Landmark },
-  { href: '/comunidade', label: 'Comunidade', icon: HeartHandshake },
-  { href: '/calendar', label: 'Calendário', icon: Calendar },
-  { href: '/parashot', label: 'Parashot', icon: BookOpen },
-  { href: '/chagim', label: 'Chagim', icon: Flame },
-  { href: '/imersoes', label: 'Imersões', icon: Sparkles },
-  { href: '/studies', label: 'Estudos', icon: GraduationCap },
-  { href: '/beit-midrash', label: 'Beit Midrash', icon: Video },
-  { href: '/library', label: 'Biblioteca', icon: Library },
-  { href: '/tanach', label: 'Tanach', icon: Languages },
-  { href: '/gematria', label: 'Gematria', icon: Hash },
-  { href: '/lideres/painel', label: 'Portal de Líderes', icon: Users },
+  { href: '/sobre', label: 'Quem somos', icon: Landmark, chip: 'bg-[#5B21B6]' },
+  { href: '/comunidade', label: 'Comunidade', icon: HeartHandshake, chip: 'bg-[#BE185D]' },
+  { href: '/calendar', label: 'Calendário', icon: Calendar, chip: 'bg-[#0F766E]' },
+  { href: '/parashot', label: 'Parashot', icon: BookOpen, chip: 'bg-[#1D4ED8]' },
+  { href: '/chagim', label: 'Chagim', icon: Flame, chip: 'bg-[#C2410C]' },
+  { href: '/imersoes', label: 'Imersões', icon: Sparkles, chip: 'bg-[#7E22CE]' },
+  { href: '/studies', label: 'Estudos', icon: GraduationCap, chip: 'bg-[#047857]' },
+  { href: '/beit-midrash', label: 'Beit Midrash', icon: Video, chip: 'bg-[#DC2626]' },
+  { href: '/library', label: 'Biblioteca', icon: Library, chip: 'bg-[#92400E]' },
+  { href: '/tanach', label: 'Tanach', icon: Languages, chip: 'bg-[#A16207]' },
+  { href: '/gematria', label: 'Gematria', icon: Hash, chip: 'bg-[#3730A3]' },
+  { href: '/lideres/painel', label: 'Portal de Líderes', icon: Users, chip: 'bg-[#3F6212]' },
 ]
 
 /** Sempre visíveis no desktop, ao lado da conta — não ficam cortados pelo menu central. */
@@ -75,6 +76,30 @@ const featuredNavLinks: NavItem[] = [
 ]
 
 const mobileNavLinks: NavItem[] = [...featuredNavLinks, ...mainNavLinks]
+
+function NavGlyph({
+  icon: Icon,
+  chip,
+  box,
+  glyph,
+}: {
+  icon: NavItem['icon']
+  chip?: string
+  box: string
+  glyph: string
+}) {
+  if (!chip) {
+    return <Icon className={cn(glyph, 'shrink-0 opacity-90')} aria-hidden="true" />
+  }
+  return (
+    <span
+      className={cn('inline-flex items-center justify-center rounded-md text-white shrink-0 shadow-sm', chip, box)}
+      aria-hidden="true"
+    >
+      <Icon className={glyph} />
+    </span>
+  )
+}
 
 function navLinkClass(accent: NavItem['accent'], isActive: boolean) {
   if (accent === 'gold') {
@@ -219,7 +244,7 @@ export function Header() {
               aria-label="Doação, lojas e Premium"
             >
               <HeaderDonationPix />
-              {featuredNavLinks.map(({ href, label, icon: Icon, accent }) => {
+              {featuredNavLinks.map(({ href, label, icon: Icon, accent, chip }) => {
                 const isActive = pathname === href || pathname.startsWith(href + '/')
                 return (
                   <Link
@@ -234,7 +259,7 @@ export function Header() {
                     )}
                     aria-current={isActive ? 'page' : undefined}
                   >
-                    <Icon className="w-3.5 h-3.5 shrink-0 opacity-90" aria-hidden="true" />
+                    <NavGlyph icon={Icon} chip={chip} box="h-5 w-5" glyph="w-3 h-3" />
                     {label}
                   </Link>
                 )
@@ -392,7 +417,7 @@ export function Header() {
           className="hidden lg:flex items-center justify-center flex-wrap gap-x-1 border-t border-border/40 py-1.5"
           aria-label="Navegação principal"
         >
-          {mainNavLinks.map(({ href, label, icon: Icon, accent }) => {
+          {mainNavLinks.map(({ href, label, icon: Icon, accent, chip }) => {
             const isActive = pathname === href || pathname.startsWith(href + '/')
             return (
               <Link
@@ -404,7 +429,7 @@ export function Header() {
                 )}
                 aria-current={isActive ? 'page' : undefined}
               >
-                <Icon className="w-3.5 h-3.5 shrink-0 opacity-90" aria-hidden="true" />
+                <NavGlyph icon={Icon} chip={chip} box="h-5 w-5" glyph="w-3 h-3" />
                 {label}
                 {isActive && !accent && (
                   <span
@@ -426,7 +451,7 @@ export function Header() {
             <div className="px-1 pb-2 mb-1 border-b border-border/40">
               <HeaderDonationPix />
             </div>
-            {mobileNavLinks.map(({ href, label, icon: Icon, accent }) => {
+            {mobileNavLinks.map(({ href, label, icon: Icon, accent, chip }) => {
               const isActive = pathname === href || pathname.startsWith(href + '/')
               return (
                 <Link
@@ -442,7 +467,7 @@ export function Header() {
                   )}
                   aria-current={isActive ? 'page' : undefined}
                 >
-                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <NavGlyph icon={Icon} chip={chip} box="h-6 w-6" glyph="w-3.5 h-3.5" />
                   {label}
                 </Link>
               )
