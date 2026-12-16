@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Sala do Beit Midrash',
-  description: 'Sala de estudo com câmera e microfone, reservada aos talmidim autorizados.',
+  description: 'Sala de estudo com câmera, microfone e tela, para as contas da casa.',
   robots: { index: false, follow: false },
 }
 
@@ -30,9 +30,9 @@ export default async function BeitMidrashSalaPage() {
   if (!presence) {
     return (
       <div className="container mx-auto px-4 py-10 max-w-2xl">
-        <h1 className="font-cinzel text-3xl text-petroleum-800 dark:text-parchment-100">A sala é dos autorizados</h1>
+        <h1 className="font-cinzel text-3xl text-petroleum-800 dark:text-parchment-100">A sala pede uma conta</h1>
         <p className="mt-4 font-inter text-sm text-warmgray-600 dark:text-warmgray-300 leading-relaxed">
-          A sua conta ainda não tem cadeira no Beit Midrash. A aula pública continua no YouTube, nesta mesma casa.
+          Esta conta ainda não tem perfil na casa. A aula pública continua no YouTube.
         </p>
         <Link href="/beit-midrash" className="mt-6 inline-block font-inter text-sm text-gold-700 dark:text-gold-400">
           Voltar à transmissão

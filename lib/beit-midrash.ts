@@ -1,31 +1,29 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
-import type { Profile, UserRole } from '@/types'
+import type { UserRole } from '@/types'
 
 export const BEIT_MIDRASH_ROOM = 'brit-beit-midrash'
 
-export type BeitSeat = 'none' | 'talmid' | 'moreh'
 export type BeitPresence = 'rav' | 'moreh' | 'talmid'
 
 export function beitPresence(profile: {
   role?: UserRole | null
-  beit_midrash_seat?: BeitSeat | null
+  is_leader?: boolean | null
+  is_mestre?: boolean | null
+  formacao_concluida?: boolean | null
 } | null): BeitPresence | null {
-  if (!profile) return null
+  if (!profile?.role) return null
   if (profile.role === 'admin') return 'rav'
-  if (profile.beit_midrash_seat === 'moreh') return 'moreh'
-  if (profile.beit_midrash_seat === 'talmid') return 'talmid'
-  return null
-}
-
-export function canEnterBeitRoom(profile: Pick<Profile, 'role'> & { beit_midrash_seat?: BeitSeat | null } | null) {
-  return beitPresence(profile) !== null
+  if (profile.role === 'premium' || profile.is_leader || profile.is_mestre || profile.formacao_concluida) {
+    return 'moreh'
+  }
+  return 'talmid'
 }
 
 export async function readBeitProfile(supabase: SupabaseClient<Database>, userId: string) {
   const full = await supabase
     .from('profiles')
-    .select('role, full_name, beit_midrash_seat')
+    .select('role, full_name, is_leader, is_mestre, formacao_concluida')
     .eq('id', userId)
     .maybeSingle()
   if (!full.error) return full.data
@@ -34,7 +32,12 @@ export async function readBeitProfile(supabase: SupabaseClient<Database>, userId
 }
 
 export function canShareScreen(presence: BeitPresence) {
-  return presence === 'rav' || presence === 'moreh'
+  return presence === 'rav' || presence === 'moreh' || presence === 'talmid'
+}
+
+export function youtubeWatchLink(input: string | null | undefined): string | null {
+  const id = youtubeVideoId(input)
+  return id ? `https://www.youtube.com/watch?v=${id}` : null
 }
 
 /** Aceita o link público do YouTube e devolve só o id do vídeo. */

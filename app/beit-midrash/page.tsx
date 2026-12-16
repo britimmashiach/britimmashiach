@@ -1,16 +1,16 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { connection } from 'next/server'
 import { createServerSupabaseClient, hasSupabaseServerEnv } from '@/lib/supabase-server'
 import { beitPresence, readBeitProfile, youtubeVideoId } from '@/lib/beit-midrash'
 import { BeitMidrashDesk } from '@/components/beit-midrash/BeitMidrashDesk'
+import { BeitMidrashPass } from '@/components/beit-midrash/BeitMidrashPass'
 import { SITE_NAME_ALT } from '@/lib/site-brand'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Beit Midrash',
-  description: 'Shiur ao vivo da Sinagoga Brit Im Mashiach. O público acompanha no YouTube. A sala com câmera é dos talmidim autorizados.',
+  description: 'Shiur ao vivo da Sinagoga Brit Im Mashiach. Quem não tem conta assiste no YouTube. A conta de membro entra na sala.',
   openGraph: {
     title: `Beit Midrash | ${SITE_NAME_ALT}`,
     description: 'Aula ao vivo. A transmissão pública fica no YouTube. A conversa com câmera fica na sala.',
@@ -26,14 +26,12 @@ export default async function BeitMidrashPage() {
   let videoId: string | null = null
   let isLive = false
   let presence: ReturnType<typeof beitPresence> = null
-  let signedIn = false
 
   if (hasSupabaseServerEnv()) {
     const supabase = await createServerSupabaseClient()
     const {
       data: { user },
     } = await supabase.auth.getUser()
-    signedIn = Boolean(user)
     if (user) {
       const profile = await readBeitProfile(supabase, user.id)
       presence = beitPresence(profile)
@@ -56,8 +54,8 @@ export default async function BeitMidrashPage() {
       <p className="font-inter text-xs uppercase tracking-[0.2em] text-gold-700 dark:text-gold-400">Sinagoga Brit Im Mashiach</p>
       <h1 className="mt-2 font-cinzel text-3xl md:text-4xl text-petroleum-800 dark:text-parchment-100">Beit Midrash</h1>
       <p className="mt-4 font-inter text-base text-warmgray-600 dark:text-warmgray-300 leading-relaxed">
-        {title} {isLive ? 'está no ar.' : 'reúne a casa em dois lugares.'} A imagem pública sai no YouTube, para quem acompanha em silêncio.
-        A câmera e o microfone ficam na sala, para o Rav, os morim e os talmidim autorizados.
+        {title} {isLive ? 'está no ar.' : 'reúne a casa.'} Quem não tem conta assiste pelo YouTube.
+        Membro, líder, mestre, morêh, moráh e premium entram na sala com câmera, microfone e tela.
       </p>
 
       {videoId ? (
@@ -78,21 +76,7 @@ export default async function BeitMidrashPage() {
         </div>
       )}
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        {presence ? (
-          <Link href="/beit-midrash/sala" className="rounded-lg bg-petroleum-800 px-4 py-2.5 font-inter text-sm text-parchment-100">
-            Entrar na sala
-          </Link>
-        ) : signedIn ? (
-          <p className="font-inter text-sm text-warmgray-600 dark:text-warmgray-300">
-            A sua conta acompanha por aqui. Para falar com o Rav, a cadeira precisa ser autorizada.
-          </p>
-        ) : (
-          <Link href="/auth?next=/beit-midrash/sala" className="rounded-lg border border-petroleum-800 px-4 py-2.5 font-inter text-sm text-petroleum-800 dark:text-parchment-100">
-            Entrar para pedir a sala
-          </Link>
-        )}
-      </div>
+      <BeitMidrashPass presence={presence} watchUrl={watchUrl} />
 
       {presence === 'rav' ? <BeitMidrashDesk initialTitle={title} initialWatchUrl={watchUrl} /> : null}
     </div>

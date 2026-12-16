@@ -127,9 +127,7 @@ function HandRaise({ presence }: { presence: BeitPresence }) {
     <p className="font-inter text-sm text-warmgray-600 dark:text-warmgray-300">
       {presence === 'rav'
         ? 'Você administra a sala. Quem levanta a mão aparece na lista, e o microfone de cada um se controla no vídeo.'
-        : presence === 'moreh'
-          ? 'Você pode falar e compartilhar a tela. Levante a mão quando quiser a palavra.'
-          : 'Você pode abrir câmera e microfone. Levante a mão para pedir a palavra. A tela fica com o Rav e com os morim.'}
+        : 'Você entra com câmera, microfone e tela. Levante a mão quando quiser a palavra.'}
     </p>
   )
 }

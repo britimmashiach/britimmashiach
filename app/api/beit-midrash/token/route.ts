@@ -35,7 +35,7 @@ export async function POST() {
   const presence = beitPresence(profile)
   if (!presence) {
     return NextResponse.json(
-      { ok: false, message: 'A câmera e o microfone ficam para os talmidim autorizados. A aula pública está no YouTube.' },
+      { ok: false, message: 'Entre com uma conta de membro para abrir a sala. Quem assiste sem conta fica no YouTube.' },
       { status: 403 },
     )
   }
