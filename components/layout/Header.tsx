@@ -33,6 +33,7 @@ import {
   HeartHandshake,
   Sparkles,
   Hash,
+  Video,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { cn } from '@/lib/utils'
@@ -59,6 +60,7 @@ const mainNavLinks: NavItem[] = [
   { href: '/chagim', label: 'Chagim', icon: Flame },
   { href: '/imersoes', label: 'Imersões', icon: Sparkles },
   { href: '/studies', label: 'Estudos', icon: GraduationCap },
+  { href: '/beit-midrash', label: 'Beit Midrash', icon: Video },
   { href: '/library', label: 'Biblioteca', icon: Library },
   { href: '/tanach', label: 'Tanach', icon: Languages },
   { href: '/gematria', label: 'Gematria', icon: Hash },

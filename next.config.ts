@@ -46,15 +46,15 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "media-src 'self' https://raw.githubusercontent.com",
+              "media-src 'self' blob: https://raw.githubusercontent.com",
               // unsafe-eval necessário para o worker do pdf.js
               "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://js.stripe.com",
               "worker-src 'self' blob:",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: blob: https://*.supabase.co",
-              "connect-src 'self' https://*.supabase.co https://api.stripe.com https://www.sefaria.org",
-              "frame-src 'self' blob: https://js.stripe.com https://hooks.stripe.com https://*.supabase.co",
+              "connect-src 'self' https://*.supabase.co https://api.stripe.com https://www.sefaria.org https://*.livekit.cloud wss://*.livekit.cloud",
+              "frame-src 'self' blob: https://js.stripe.com https://hooks.stripe.com https://*.supabase.co https://www.youtube.com https://www.youtube-nocookie.com",
               "object-src 'self' blob:",
             ].join('; '),
           },

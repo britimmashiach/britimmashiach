@@ -12,6 +12,7 @@ export interface Profile {
   formacao_concluida_at: string | null
   is_mestre: boolean
   is_shop_owner?: boolean
+  beit_midrash_seat?: 'none' | 'talmid' | 'moreh'
   whatsapp: string | null
   whatsapp_notify: boolean
   stripe_customer_id: string | null
