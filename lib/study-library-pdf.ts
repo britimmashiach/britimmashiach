@@ -3,6 +3,7 @@ import { libraryBookPdfUrl } from '@/lib/pdf-urls'
 /** Estudos que exibem PDF da biblioteca (slug em `library_books`). */
 const STUDY_TO_LIBRARY_PDF: Record<string, string> = {
   'netivot-alef-keter': 'modelo-fixo-netivot',
+  'eshet-chayil': 'eshet-chayil',
 }
 
 export function libraryBookSlugForStudy(studySlug: string): string | null {

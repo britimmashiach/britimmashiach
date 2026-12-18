@@ -35,6 +35,18 @@ export const books = [
     readOnlineHref: '/tehilim',
   },
   {
+    id: '9',
+    title: 'Eshet Chayil, Mishlei 31',
+    titleHebrew: 'אֵשֶׁת חַיִל',
+    author: 'Rav Eliahu Barzilay ben Yehoshua',
+    description:
+      'Do Alef ao Tav: o acróstico de Mishlei 31, os 21 portões que o poema toca, e a diferença entre Chayil e as Chayot ha-Kodesh.',
+    category: 'kabaláh',
+    isPremium: false,
+    year: 5787,
+    libraryBookSlug: 'eshet-chayil',
+  },
+  {
     id: '3',
     title: 'Modelo Fixo de Netivot',
     titleHebrew: 'נְתִיבֹות',

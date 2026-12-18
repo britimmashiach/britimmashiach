@@ -7,9 +7,10 @@ import { studyLibraryPdfUrl } from '@/lib/study-library-pdf'
 interface StudyLibraryPdfProps {
   studySlug: string
   pdfTitle: string
+  description: string
 }
 
-export function StudyLibraryPdf({ studySlug, pdfTitle }: StudyLibraryPdfProps) {
+export function StudyLibraryPdf({ studySlug, pdfTitle, description }: StudyLibraryPdfProps) {
   const url = studyLibraryPdfUrl(studySlug)
   if (!url) return null
 
@@ -30,21 +31,14 @@ export function StudyLibraryPdf({ studySlug, pdfTitle }: StudyLibraryPdfProps) {
             id="study-pdf-heading"
             className="font-cinzel text-lg font-semibold text-petroleum-800 dark:text-parchment-100"
           >
-            Modelo Fixo de Netivot (PDF)
+            {pdfTitle}
           </h2>
           <p className="text-sm font-inter text-warmgray-600 dark:text-warmgray-400 leading-relaxed">
-            Referência completa dos 22 caminhos (11 a 32) da Etz Chaim, letras do Alef-Beit, Sefirot e Olamot.
-            Método Rav EBBY · Brit Im Mashiach.
+            {description}
           </p>
         </div>
       </div>
-      <PdfButton url={url} title={pdfTitle} label="Abrir Modelo Fixo no visualizador" className="w-full sm:w-auto justify-center" />
-      <p className="text-[11px] font-inter text-warmgray-500 leading-relaxed">
-        Conta logada (Premium ou Admin). Envie o arquivo em Supabase Storage → bucket{' '}
-        <span className="font-mono text-[10px]">library-pdfs</span> →{' '}
-        <span className="font-mono text-[10px]">netivot/modelo-fixo-rav-ebby.pdf</span> se o visualizador
-        retornar erro.
-      </p>
+      <PdfButton url={url} title={pdfTitle} label="Abrir o PDF no visualizador" className="w-full sm:w-auto justify-center" />
     </section>
   )
 }

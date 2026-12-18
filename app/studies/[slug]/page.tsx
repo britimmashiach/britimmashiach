@@ -173,7 +173,12 @@ export default async function StudyDetailPage({ params }: { params: Promise<{ sl
           {libraryBookSlugForStudy(slug) && (
             <StudyLibraryPdf
               studySlug={slug}
-              pdfTitle={`${study.title} — Modelo Fixo de Netivot`}
+              pdfTitle={study.title}
+              description={
+                slug === 'netivot-alef-keter'
+                  ? 'Referência completa dos 22 caminhos (11 a 32) da Etz Chaim, letras do Alef-Beit, Sefirot e Olamot. Método Rav EBBY, Brit Im Mashiach.'
+                  : 'Documento completo deste estudo, com as tabelas e a página iluminada. Método Rav EBBY, Brit Im Mashiach.'
+              }
             />
           )}
 
