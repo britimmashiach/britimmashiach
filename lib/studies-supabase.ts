@@ -66,12 +66,10 @@ function devWarn(...args: unknown[]) {
 
 // Usado em generateStaticParams (build time, sem contexto de request/cookies)
 export async function fetchStudySlugs(): Promise<{ slug: string }[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ''
-  if (!url || !key) return PLACEHOLDER_STUDIES.map((s) => ({ slug: s.slug }))
+  if (!hasServiceRoleEnv()) return PLACEHOLDER_STUDIES.map((s) => ({ slug: s.slug }))
 
   try {
-    const supabase = createClient<Database>(url, key)
+    const supabase = getSupabaseAdmin()
     const { data, error } = await supabase
       .from('studies')
       .select('slug')
@@ -86,18 +84,19 @@ export async function fetchStudySlugs(): Promise<{ slug: string }[]> {
   }
 }
 
+const PUBLIC_STUDY_COLUMNS =
+  'slug, title, title_hebrew, excerpt, category, reading_time_minutes, is_premium, tags, published_at' as const
+
 export async function fetchStudies(): Promise<Study[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ''
-  if (!url || !key) return PLACEHOLDER_STUDIES.map(seedStudyToStudy)
+  if (!hasServiceRoleEnv()) return PLACEHOLDER_STUDIES.map(seedStudyToStudy)
   try {
-    const supabase = createClient<Database>(url, key)
+    const supabase = getSupabaseAdmin()
     const { data, error } = await supabase
       .from('studies')
-      .select('*')
+      .select(PUBLIC_STUDY_COLUMNS)
       .order('published_at', { ascending: false })
     if (error) throw error
-    const rows = (data ?? []).map(normalizeRow)
+    const rows = (data ?? []).map((row) => normalizeRow({ ...row, id: row.slug, content: '', author: '', updated_at: row.published_at }))
     devLog(`fetchStudies: ${rows.length} estudos (DB)`)
     if (rows.length > 0) return rows
     return PLACEHOLDER_STUDIES.map(seedStudyToStudy)
@@ -110,7 +109,7 @@ export async function fetchStudies(): Promise<Study[]> {
 /**
  * Lê o estudo via service-role, bypassando RLS.
  * Use apenas em Server Components / Route Handlers, e SEMPRE associado a um
- * gate explícito (userHasPremiumAccess) na página antes de renderizar o conteúdo.
+ * gate explícito (userCanReadStudies) na página antes de renderizar o conteúdo.
  */
 export async function fetchStudyBySlugAdmin(slug: string): Promise<Study | null> {
   if (!hasServiceRoleEnv()) return fetchStudyBySlug(slug)

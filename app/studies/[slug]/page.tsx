@@ -9,7 +9,7 @@ import { breadcrumbJsonLd, studyArticleJsonLd } from '@/lib/json-ld'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { getPublicSiteOrigin } from '@/lib/public-site-url'
 import { JsonLd } from '@/components/seo/JsonLd'
-import { userHasPremiumAccess } from '@/lib/premium-access'
+import { userCanReadStudies } from '@/lib/study-access'
 import { PremiumGate } from '@/components/ui/PremiumGate'
 import { SignupGate } from '@/components/ui/SignupGate'
 import { StudyLibraryPdf } from '@/components/studies/StudyLibraryPdf'
@@ -32,15 +32,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const title = study.title
   const description = study.excerpt
 
-  if (study.isPremium) {
-    const allowed = await userHasPremiumAccess()
-    if (!allowed) {
-      return {
-        title: `${title} · Premium`,
-        description: 'Estudo completo disponível para assinantes Premium.',
-        robots: { index: false, follow: true },
-        alternates: { canonical: url },
-      }
+  const allowed = await userCanReadStudies()
+  if (!allowed) {
+    return {
+      title: `${title} · Reservado`,
+      description: 'Estudo reservado a líder, admin e premium.',
+      robots: { index: false, follow: true },
+      alternates: { canonical: url },
     }
   }
 
@@ -80,19 +78,14 @@ export default async function StudyDetailPage({ params }: { params: Promise<{ sl
 
   const auth = await getAuthSnapshot()
   const isLoggedIn = !!auth.user
+  const canRead = isLoggedIn && (await userCanReadStudies())
 
-  // Ordem dos gates: cadastro antes de assinatura. Visitantes anônimos
-  // sempre veem o cabeçalho como vitrine + SignupGate inline; somente
-  // membros logados em estudo premium caem no PremiumGate fullscreen.
-  if (isLoggedIn && study.isPremium && !(await userHasPremiumAccess())) {
-    const netivotPdfNote =
-      slug === 'netivot-alef-keter'
-        ? ' O bloco «Modelo Fixo de Netivot (PDF)» só aparece com role admin ou premium em Supabase → profiles (não basta acessar /admin na interface).'
-        : ''
+  if (isLoggedIn && !canRead) {
     return (
       <PremiumGate
         title={study.title}
-        description={`O conteúdo completo deste estudo é exclusivo para assinantes Premium. Ative o plano para liberar o material e o restante do acervo do Rav EBBY.${netivotPdfNote}`}
+        eyebrow="Estudo reservado"
+        description="O texto e o PDF ficam com líder, admin e premium. Membro comum vê o título e não recebe o arquivo, a cópia nem a tela do estudo."
         backHref="/studies"
         backLabel="Voltar aos estudos"
       />
@@ -166,7 +159,7 @@ export default async function StudyDetailPage({ params }: { params: Promise<{ sl
         </div>
       </div>
 
-      {isLoggedIn ? (
+      {canRead ? (
         <>
           <hr className="divider-gold" />
 
@@ -227,7 +220,7 @@ export default async function StudyDetailPage({ params }: { params: Promise<{ sl
       ) : (
         <SignupGate
           resourceName={study.title}
-          description="Cadastre-se gratuitamente na Brit Im Mashiach para acessar o conteúdo completo deste estudo do Rav EBBY. Membros gratuitos veem o material público; assinantes Premium liberam os estudos aprofundados e os PDFs reservados do acervo."
+          description="Entre com a conta da congregação. O texto e o PDF deste estudo abrem para líder, admin e premium."
         />
       )}
 

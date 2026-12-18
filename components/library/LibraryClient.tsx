@@ -35,6 +35,8 @@ interface Book {
   readOnlineTanachResume?: { fallbackHref: string; scope: TanachResumeScope }
   /** Slug em `library_books` + PDF em `library-pdfs` (proxy /api/pdf/library/{slug}). */
   libraryBookSlug?: string
+  /** Estudo: líder, admin ou premium. O restante da biblioteca premium segue o plano. */
+  access?: 'study'
 }
 
 interface LibraryClientProps {
@@ -45,7 +47,7 @@ export function LibraryClient({ books }: LibraryClientProps) {
   const pathname = usePathname()
   const [query, setQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState('all')
-  const { isPremium, isAdmin } = useProfile()
+  const { isPremium, isAdmin, isLeader } = useProfile()
 
   function handleCategoryClick(catId: string) {
     setActiveCategory(catId)
@@ -137,7 +139,9 @@ export function LibraryClient({ books }: LibraryClientProps) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {filtered.map((book) => {
-            const isLocked = book.isPremium && !isPremium && !isAdmin
+            const isLocked = book.access === 'study'
+              ? !isPremium && !isAdmin && !isLeader
+              : book.isPremium && !isPremium && !isAdmin
             return (
               <div
                 key={book.id}
@@ -186,7 +190,7 @@ export function LibraryClient({ books }: LibraryClientProps) {
                     <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-1.5 bg-petroleum-950/82 backdrop-blur-[2px]">
                       <Lock className="w-4 h-4 text-gold-400" aria-hidden="true" />
                       <span className="text-[9px] font-inter font-semibold text-gold-300/80 uppercase tracking-widest text-center px-2">
-                        Premium
+                        {book.access === 'study' ? 'Reservado' : 'Premium'}
                       </span>
                     </div>
                   )}

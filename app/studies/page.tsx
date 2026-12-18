@@ -61,6 +61,7 @@ export default async function StudiesPage() {
         <h1 className="section-title">Estudos</h1>
         <p className="section-subtitle max-w-xl">
           Ensinos do Rav Eliahu Barzilay ben Yehoshua em Kabaláh Luriana, Toráh e espiritualidade messiânica.
+          O texto completo abre para líder, admin e premium.
         </p>
         <p className="text-sm font-inter text-warmgray-500 max-w-xl leading-relaxed">
           Complemente com{' '}
@@ -79,7 +80,19 @@ export default async function StudiesPage() {
         </p>
       </div>
 
-      <StudiesClient studies={studies} />
+      <StudiesClient
+        studies={studies.map((study) => ({
+          slug: study.slug,
+          title: study.title,
+          titleHebrew: study.titleHebrew,
+          excerpt: study.excerpt,
+          category: study.category,
+          readingTime: study.readingTime,
+          isPremium: study.isPremium,
+          tags: study.tags,
+          publishedAt: study.publishedAt,
+        }))}
+      />
     </div>
   )
 }

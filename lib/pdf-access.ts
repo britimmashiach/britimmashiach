@@ -1,6 +1,7 @@
 import { createHash } from 'crypto'
 import { getSupabaseAdmin, hasServiceRoleEnv } from '@/lib/supabase-admin'
 import { applyWatermark } from '@/lib/pdf-watermark'
+import { isStudyLibraryPdfSlug } from '@/lib/study-library-pdf'
 
 export type AccessTier = 'free' | 'premium' | 'admin'
 
@@ -9,6 +10,8 @@ export interface ResolvedPdf {
   path: string
   filename: string
   requiredTier: AccessTier
+  /** Líder aprovado entra mesmo com role free. Vale só para o PDF do estudo. */
+  allowLeader?: boolean
 }
 
 const PARASHOT_BUCKET = 'parashot-pdfs'
@@ -22,6 +25,15 @@ const LIBRARY_PDF_FALLBACK: Record<string, { path: string; isPremium: boolean }>
     path: 'netivot/modelo-fixo-rav-ebby.pdf',
     isPremium: true,
   },
+}
+
+function studyPdf(slug: string, resolved: ResolvedPdf): ResolvedPdf {
+  if (!isStudyLibraryPdfSlug(slug)) return resolved
+  return {
+    ...resolved,
+    requiredTier: resolved.requiredTier === 'admin' ? 'admin' : 'premium',
+    allowLeader: true,
+  }
 }
 
 function basename(p: string): string {
@@ -183,20 +195,20 @@ export async function resolvePdfRequest(segments: string[]): Promise<ResolvedPdf
     const fallback = LIBRARY_PDF_FALLBACK[slug]
     if (error || !data?.file_url) {
       if (!fallback) return null
-      return {
+      return studyPdf(slug, {
         bucket: LIBRARY_BUCKET,
         path: fallback.path,
         filename: basename(fallback.path),
         requiredTier: fallback.isPremium ? 'premium' : 'free',
-      }
+      })
     }
     const p = pathOnly(data.file_url)
-    return {
+    return studyPdf(slug, {
       bucket: LIBRARY_BUCKET,
       path: p,
       filename: basename(p),
       requiredTier: data.is_premium ? 'premium' : 'free',
-    }
+    })
   }
 
   if (head === 'tehilim' && rest.length >= 2) {

@@ -42,9 +42,10 @@ export const books = [
     description:
       'Do Alef ao Tav: o acróstico de Mishlei 31, os 21 portões que o poema toca, e a diferença entre Chayil e as Chayot ha-Kodesh.',
     category: 'kabaláh',
-    isPremium: false,
+    isPremium: true,
     year: 5787,
     libraryBookSlug: 'eshet-chayil',
+    access: 'study' as const,
   },
   {
     id: '3',

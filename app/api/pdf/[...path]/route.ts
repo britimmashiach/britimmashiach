@@ -34,7 +34,7 @@ export async function GET(
   // 2. Perfil + role
   const { data: profile } = await supabase
     .from('profiles')
-    .select('email, role')
+    .select('email, role, is_leader')
     .eq('id', user.id)
     .single()
   if (!profile) return deny(403, 'Perfil não encontrado')
@@ -45,7 +45,8 @@ export async function GET(
   if (!resolved) return deny(404, 'PDF não encontrado')
 
   // 4. Verifica permissão
-  if (!canAccessTier(profile.role, resolved.requiredTier)) {
+  const leaderMayRead = Boolean(resolved.allowLeader && profile.is_leader)
+  if (!leaderMayRead && !canAccessTier(profile.role, resolved.requiredTier)) {
     return deny(403, 'Sem permissão para este conteúdo')
   }
 
