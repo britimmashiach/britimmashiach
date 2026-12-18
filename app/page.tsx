@@ -41,38 +41,10 @@ import { HomeTestimonyCard } from '@/components/home/HomeTestimonyCard'
 import { fetchSitePublicStats } from '@/lib/site-public-stats'
 import { fetchUnreadNotificationsByType } from '@/lib/prayer-notifications'
 import { getAuthSnapshot } from '@/lib/auth-snapshot'
+import { fetchStudies } from '@/lib/studies-supabase'
+import { isLegacyTehilimStudySlug } from '@/lib/tehilim-catalog'
 import { createServerSupabaseClient, hasSupabaseServerEnv } from '@/lib/supabase-server'
 import { cn } from '@/lib/utils'
-
-const recentStudies = [
-  {
-    id: '1',
-    slug: 'ain-sof-e-a-emanacao-divina',
-    title: 'Ein Sof e a Emanação Divina',
-    excerpt: 'O Infinito além de toda limitação. Como o Ein Sof se contrai em Tzimtzum e emana os Olamot.',
-    category: 'kabalah',
-    readingTime: 18,
-    isPremium: false,
-  },
-  {
-    id: '2',
-    slug: 'netivot-caminho-13-dalet-keter-tiferet',
-    title: 'Netivot: Caminho 13 — Dalet',
-    excerpt: 'O mistério do caminho de Dalet que une Keter a Tiferet. Análise completa segundo o Modelo Netivot.',
-    category: 'netivot',
-    readingTime: 22,
-    isPremium: true,
-  },
-  {
-    id: '3',
-    slug: 'tehilim-23-ado-nai-roi',
-    title: 'Tehilim 23: Ado-nai Roi',
-    excerpt: 'Ado-nai é meu pastor. Análise PaRDeS completa com as dimensões ocultas do Salmo mais amado.',
-    category: 'tehilim',
-    readingTime: 15,
-    isPremium: false,
-  },
-]
 
 const CATEGORY_COLORS: Record<string, string> = {
   kabalah: 'bg-purple-500/10 text-purple-700 dark:text-purple-400',
@@ -147,6 +119,9 @@ export default async function HomePage() {
   ])
 
   const isAuthenticated = Boolean(auth.user)
+  const recentStudies = (await fetchStudies())
+    .filter((study) => !isLegacyTehilimStudySlug(study.slug))
+    .slice(0, 3)
   let profileDefaultEmail: string | null = auth.user?.email ?? null
   let profileDefaultName: string | null = null
 
@@ -320,7 +295,7 @@ export default async function HomePage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {recentStudies.map((study) => (
             <Link
-              key={study.id}
+              key={study.slug}
               href={study.category === 'tehilim' ? '/tehilim' : `/studies/${study.slug}`}
               className="glass-card p-5 group hover:-translate-y-0.5 transition-all duration-150 flex flex-col gap-3"
             >

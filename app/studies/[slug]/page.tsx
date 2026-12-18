@@ -72,6 +72,13 @@ export default async function StudyDetailPage({ params }: { params: Promise<{ sl
   const tehilimRedirect = getTehilimStudyRedirect(slug)
   if (tehilimRedirect) redirect(tehilimRedirect)
 
+  if (
+    slug === 'ain-sof-e-a-emanacao-divina' ||
+    slug === 'netivot-caminho-13-dalet-keter-tiferet'
+  ) {
+    redirect('/studies')
+  }
+
   const study = await fetchStudyBySlugAdmin(slug)
 
   if (!study) notFound()
